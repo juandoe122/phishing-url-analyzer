@@ -19,9 +19,9 @@ def ip_host(n: NormalizedURL) -> RuleResult:
         triggered=n.is_ip,
         weight=25,
         explanation=(
-            f"Host berupa alamat IP ({n.host}), bukan nama domain; situs resmi "
-            "hampir tidak pernah begini."
-            if n.is_ip else "Host berupa nama domain."
+            f"The host is an IP address ({n.host}) instead of a domain name; "
+            "legitimate sites almost never do this."
+            if n.is_ip else "The host is a domain name."
         ),
     )
 
@@ -34,9 +34,9 @@ def many_subdomains(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=15,
         explanation=(
-            f"Subdomain berlapis ({len(labels)} level: '{n.subdomain}'); sering dipakai "
-            "untuk menyembunyikan domain asli di ujung kanan."
-            if triggered else "Jumlah subdomain wajar."
+            f"Deeply nested subdomains ({len(labels)} levels: '{n.subdomain}'); "
+            "often used to push the real domain out of sight."
+            if triggered else "The number of subdomains is normal."
         ),
     )
 
@@ -49,8 +49,8 @@ def suspicious_tld(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=10,
         explanation=(
-            f"TLD '.{tld}' murah/gratis dan sering disalahgunakan untuk kampanye phishing."
-            if triggered else "TLD tidak termasuk daftar yang sering disalahgunakan."
+            f"The TLD '.{tld}' is cheap or free and frequently abused in phishing campaigns."
+            if triggered else "The TLD is not on the list of commonly abused TLDs."
         ),
     )
 
@@ -61,9 +61,9 @@ def punycode(n: NormalizedURL) -> RuleResult:
         triggered=n.is_idn,
         weight=15,
         explanation=(
-            f"Host memakai karakter internasional (punycode: {n.host}); bisa jadi "
-            "serangan homograf yang meniru domain lain."
-            if n.is_idn else "Host tidak memakai punycode."
+            f"The host uses international characters (punycode: {n.host}); this "
+            "may be a homograph attack imitating another domain."
+            if n.is_idn else "The host does not use punycode."
         ),
     )
 
@@ -75,8 +75,8 @@ def url_shortener(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=15,
         explanation=(
-            f"URL memakai layanan pemendek ({n.registered_domain}); tujuan asli "
-            "link tidak terlihat."
-            if triggered else "Bukan URL pemendek."
+            f"The URL uses a link shortener ({n.registered_domain}); the real "
+            "destination is hidden."
+            if triggered else "Not a shortened URL."
         ),
     )

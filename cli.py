@@ -9,10 +9,10 @@ from analyzer.reporter import to_json, to_text
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Phishing URL Risk Analyzer")
-    parser.add_argument("url", help="URL yang mau dianalisis")
-    parser.add_argument("--json", action="store_true", help="output dalam format JSON")
+    parser.add_argument("url", help="the URL to analyse")
+    parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument("-v", "--verbose", action="store_true",
-                        help="tampilkan semua rule, termasuk yang tidak kena")
+                        help="show every rule, including the ones that did not trigger")
     args = parser.parse_args(argv)
 
     try:

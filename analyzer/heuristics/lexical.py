@@ -17,9 +17,9 @@ def long_url(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=10,
         explanation=(
-            f"URL sangat panjang ({length} karakter); phishing sering memakai "
-            "URL panjang untuk menyembunyikan domain asli."
-            if triggered else f"Panjang URL wajar ({length} karakter)."
+            f"The URL is very long ({length} characters); phishing links often "
+            "use long URLs to hide the real domain."
+            if triggered else f"URL length is normal ({length} characters)."
         ),
     )
 
@@ -31,9 +31,9 @@ def at_symbol(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=25,
         explanation=(
-            f"URL memakai '@': teks '{n.username}' hanyalah user-info, "
-            f"browser sebenarnya membuka '{n.host}'."
-            if triggered else "Tidak ada trik '@' di URL."
+            f"The URL contains '@': the text '{n.username}' is only user-info, "
+            f"the browser actually opens '{n.host}'."
+            if triggered else "No '@' trick in the URL."
         ),
     )
 
@@ -41,16 +41,17 @@ def at_symbol(n: NormalizedURL) -> RuleResult:
 def suspicious_keywords(n: NormalizedURL) -> RuleResult:
     text = f"{n.host}{n.path}?{n.query}".lower()
     found = [k for k in KEYWORDS if k in text]
-    triggered = len(found) >= 2     # satu keyword saja terlalu umum di situs legit
+    triggered = len(found) >= 2     # one keyword alone is too common on legit sites
     return RuleResult(
         name="suspicious_keywords",
         triggered=triggered,
         weight=15,
         explanation=(
-            f"Mengandung banyak kata sensitif: {', '.join(found)}."
-            if triggered else "Tidak ada kombinasi kata sensitif yang mencurigakan."
+            f"Contains several sensitive keywords: {', '.join(found)}."
+            if triggered else "No suspicious combination of sensitive keywords."
         ),
     )
+
 
 def many_hyphens(n: NormalizedURL) -> RuleResult:
     count = 0 if n.is_ip else n.host.count("-")
@@ -60,8 +61,8 @@ def many_hyphens(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=10,
         explanation=(
-            f"Host mengandung {count} tanda '-' (contoh: secure-login-verify-...); "
-            "pola umum domain phishing buatan."
-            if triggered else "Jumlah tanda '-' di host wajar."
+            f"The host contains {count} hyphens (e.g. secure-login-verify-...); "
+            "a common pattern in made-up phishing domains."
+            if triggered else "The number of hyphens in the host is normal."
         ),
     )

@@ -14,15 +14,15 @@ _EMBEDDED_URL = re.compile(r"https?://", re.IGNORECASE)
 
 
 def no_https(n: NormalizedURL) -> RuleResult:
-    # Kalau user tidak menulis scheme, kita tidak tahu niat aslinya -> jangan dihukum.
+    # If the user typed no scheme, we added "http://" ourselves, so don't penalise it.
     triggered = n.had_scheme and n.scheme == "http"
     return RuleResult(
         name="no_https",
         triggered=triggered,
         weight=10,
         explanation=(
-            "URL memakai HTTP tanpa enkripsi."
-            if triggered else "Tidak ada masalah pada skema (HTTPS atau tidak ditulis)."
+            "The URL uses plain HTTP without encryption."
+            if triggered else "No scheme problem (HTTPS, or no scheme given)."
         ),
     )
 
@@ -32,7 +32,7 @@ def _tokens(text: str) -> set[str]:
 
 
 def brand_impersonation(n: NormalizedURL) -> RuleResult:
-    """Nama brand muncul di subdomain/domain, tapi domain aslinya bukan brand itu."""
+    """A brand name appears in the subdomain/domain, but the real domain isn't theirs."""
     found: list[str] = []
     if not n.is_ip:
         tokens = _tokens(n.subdomain) | _tokens(n.domain)
@@ -43,9 +43,9 @@ def brand_impersonation(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=25,
         explanation=(
-            f"Mengandung nama brand '{found[0]}' tetapi domain aslinya "
-            f"'{n.registered_domain}', bukan milik brand itu."
-            if triggered else "Tidak ada peniruan brand yang terdeteksi."
+            f"Contains the brand name '{found[0]}' but the actual domain is "
+            f"'{n.registered_domain}', which does not belong to that brand."
+            if triggered else "No brand impersonation detected."
         ),
     )
 
@@ -57,8 +57,8 @@ def non_standard_port(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=10,
         explanation=(
-            f"Memakai port tidak standar ({n.port}); situs publik biasanya 80/443."
-            if triggered else "Port standar atau tidak ditentukan."
+            f"Uses a non-standard port ({n.port}); public websites normally use 80/443."
+            if triggered else "Standard port or no port specified."
         ),
     )
 
@@ -71,8 +71,8 @@ def embedded_url(n: NormalizedURL) -> RuleResult:
         triggered=triggered,
         weight=10,
         explanation=(
-            "Ada URL lain tertanam di path/query (pola redirect); sering dipakai "
-            "untuk mengalihkan korban."
-            if triggered else "Tidak ada URL tertanam."
+            "Another URL is embedded in the path/query (a redirect pattern) "
+            "often used to send victims elsewhere."
+            if triggered else "No embedded URL."
         ),
     )
