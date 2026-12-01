@@ -51,3 +51,17 @@ def suspicious_keywords(n: NormalizedURL) -> RuleResult:
             if triggered else "Tidak ada kombinasi kata sensitif yang mencurigakan."
         ),
     )
+
+def many_hyphens(n: NormalizedURL) -> RuleResult:
+    count = 0 if n.is_ip else n.host.count("-")
+    triggered = count >= 3
+    return RuleResult(
+        name="many_hyphens",
+        triggered=triggered,
+        weight=10,
+        explanation=(
+            f"Host mengandung {count} tanda '-' (contoh: secure-login-verify-...); "
+            "pola umum domain phishing buatan."
+            if triggered else "Jumlah tanda '-' di host wajar."
+        ),
+    )

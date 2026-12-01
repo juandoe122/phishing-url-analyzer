@@ -5,6 +5,7 @@ import pytest
 from analyzer.engine import analyze
 from analyzer.normalizer import InvalidURLError
 from cli import main
+from analyzer.heuristics import ALL_RULES
 
 
 def test_clean_url_is_safe():
@@ -28,7 +29,7 @@ def test_reasons_sorted_by_weight_desc():
 
 def test_checks_contain_all_rules():
     report = analyze("https://example.com/")
-    assert len(report["checks"]) == 5
+    assert len(report["checks"]) == len(ALL_RULES)
 
 
 def test_invalid_url_raises():
