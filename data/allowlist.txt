@@ -1,0 +1,7 @@
+# Trusted registered domains, one per line.
+google.com
+github.com
+wikipedia.org
+microsoft.com
+apple.com
+paypal.com

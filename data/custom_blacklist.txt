@@ -1,0 +1,3 @@
+# One entry per line. Lines starting with # are ignored.
+# A line containing "/" is treated as a full URL.
+# Anything else is treated as a domain (matches all its paths and subdomains).

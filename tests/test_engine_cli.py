@@ -38,16 +38,15 @@ def test_invalid_url_raises():
 
 
 def test_cli_text_output(capsys):
-    assert main(["https://example.com/"]) == 0
+    assert main(["--no-lists", "https://example.com/"]) == 0
     assert "SAFE" in capsys.readouterr().out
 
-
 def test_cli_json_output(capsys):
-    assert main(["--json", "http://192.168.1.1/login"]) == 0
+    assert main(["--no-lists", "--json", "http://192.168.1.1/login"]) == 0
     data = json.loads(capsys.readouterr().out)
     assert "score" in data and "verdict" in data
 
 
 def test_cli_invalid_url_returns_2(capsys):
-    assert main([""]) == 2
+    assert main(["--no-lists", ""]) == 2
     assert "Error" in capsys.readouterr().err

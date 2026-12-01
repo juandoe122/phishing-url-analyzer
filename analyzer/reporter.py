@@ -8,9 +8,9 @@ def to_json(report: dict) -> str:
 
 def to_text(report: dict, verbose: bool = False) -> str:
     lines = [
-        f"URL     : {report['normalized_url']}",
-        f"Verdict : {report['verdict'].upper()}",
-        f"Score   : {report['score']} / 100",
+        f"URL        : {report['normalized_url']}",
+        f"Verdict    : {report['verdict'].upper()}",
+        f"Risk score : {report['score']} / 100",
         "",
     ]
 
@@ -18,10 +18,13 @@ def to_text(report: dict, verbose: bool = False) -> str:
         lines.append("Reasons:")
         for r in report["reasons"]:
             lines.append(f"  [+{r['weight']}] {r['name']}: {r['explanation']}")
-    else:
+    elif report.get("decided_by") != "allowlist":
         lines.append("No rules were triggered.")
 
-    if verbose:
+    for note in report.get("notes", []):
+        lines.append(f"Note: {note}")
+
+    if verbose and report["checks"]:
         lines += ["", "All checks:"]
         for c in report["checks"]:
             mark = "HIT" if c["triggered"] else "ok "
