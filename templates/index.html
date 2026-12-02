@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phishing URL Risk Analyzer</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #667085; --border: #dde1e8;
+      --safe: #1a7f4b; --warn: #b7791f; --danger: #c0392b; --accent: #2457d6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #12151b; --card: #1b2029; --text: #e7eaf0; --muted: #98a2b3; --border: #2d3441;
+        --safe: #4cc38a; --warn: #e0a53b; --danger: #ef6b5b; --accent: #6c95ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 2.5rem 1rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+    .sub { color: var(--muted); margin: 0 0 1.5rem; }
+    form { display: flex; gap: .5rem; }
+    input[type=text] { flex: 1; min-width: 0; padding: .7rem .8rem; border: 1px solid var(--border);
+                       border-radius: 8px; background: var(--card); color: var(--text); font: inherit; }
+    button { padding: .7rem 1.2rem; border: 0; border-radius: 8px; background: var(--accent);
+             color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+    .error { color: var(--danger); margin-top: 1rem; }
+    .result { margin-top: 1.5rem; padding: 1.25rem; background: var(--card);
+              border: 1px solid var(--border); border-left: 6px solid var(--c); border-radius: 10px; }
+    .safe { --c: var(--safe); }
+    .suspicious { --c: var(--warn); }
+    .high-risk { --c: var(--danger); }
+    .verdict { font-size: 1.5rem; font-weight: 700; color: var(--c); }
+    .bar { display: block; width: 100%; height: 8px; border-radius: 4px; margin: .5rem 0 1rem; }
+    .bar .track { fill: var(--border); }
+    .bar .fill { fill: var(--c); }
+    .url { font-family: ui-monospace, Consolas, monospace; font-size: .9rem;
+           word-break: break-all; color: var(--muted); margin: 0; }
+    h2 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+    ul { padding-left: 1.2rem; margin: 0; }
+    li { margin: .35rem 0; }
+    .w { font-weight: 600; color: var(--c); }
+    .note { margin-top: 1rem; padding: .6rem .8rem; border-radius: 8px;
+            background: var(--bg); color: var(--muted); font-size: .9rem; }
+    details { margin-top: 1rem; }
+    summary { cursor: pointer; color: var(--muted); }
+    .hit { color: var(--danger); font-weight: 600; }
+    .ok { color: var(--safe); font-weight: 600; }
+    footer { margin-top: 2rem; color: var(--muted); font-size: .85rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Phishing URL Risk Analyzer</h1>
+  <p class="sub">Paste a URL to see its risk score. The page is never opened or visited.</p>
+
+  <form method="post" action="{{ url_for('index') }}">
+    <input type="text" name="url" value="{{ url }}" placeholder="http://example.com/login"
+           maxlength="2048" autocomplete="off" autofocus required>
+    <button type="submit">Analyze</button>
+  </form>
+
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+
+  {% if report %}
+  <section class="result {{ report.verdict | lower | replace(' ', '-') }}">
+    <div class="verdict">{{ report.verdict }}</div>
+    <div>Risk score: {{ report.score }} / 100</div>
+    <svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" role="img"
+         aria-label="Risk score {{ report.score }} out of 100">
+      <rect class="track" width="100" height="4"></rect>
+      <rect class="fill" width="{{ report.score }}" height="4"></rect>
+    </svg>
+    <p class="url">{{ report.normalized_url }}</p>
+
+    {% if report.reasons %}
+      <h2>Why</h2>
+      <ul>
+        {% for r in report.reasons %}
+          <li><span class="w">+{{ r.weight }}</span> {{ r.name }}: {{ r.explanation }}</li>
+        {% endfor %}
+      </ul>
+    {% elif report.decided_by != 'allowlist' %}
+      <h2>Why</h2>
+      <p>No rules were triggered.</p>
+    {% endif %}
+
+    {% for note in report.notes %}
+      <div class="note">{{ note }}</div>
+    {% endfor %}
+
+    {% if report.checks %}
+    <details>
+      <summary>All checks</summary>
+      <ul>
+        {% for c in report.checks %}
+          <li><span class="{{ 'hit' if c.triggered else 'ok' }}">{{ 'HIT' if c.triggered else 'ok' }}</span>
+              {{ c.name }}: {{ c.explanation }}</li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <footer>Analysis uses the URL text only; nothing is fetched. Educational project, not a guarantee of safety.</footer>
+</main>
+</body>
+</html>
