@@ -1,0 +1,6 @@
+﻿url,label,normalized_url,score,verdict,decided_by,triggered_rules,error
+https://www.google.com/,legit,https://www.google.com/,0,Safe,allowlist,,
+http://paypal.com.secure-login.xyz/verify/account,phishing,http://paypal.com.secure-login.xyz/verify/account,60,Suspicious,heuristics,brand_impersonation;suspicious_keywords;suspicious_tld;no_https,
+http://192.168.1.1/login,phishing,http://192.168.1.1/login,35,Suspicious,heuristics,ip_host;no_https,
+bit.ly/abc123,phishing,http://bit.ly/abc123,15,Safe,heuristics,url_shortener,
+https://github.com/,legit,https://github.com/,0,Safe,allowlist,,

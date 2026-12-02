@@ -1,0 +1,6 @@
+url,label
+https://www.google.com/,legit
+http://paypal.com.secure-login.xyz/verify/account,phishing
+http://192.168.1.1/login,phishing
+bit.ly/abc123,phishing
+https://github.com/,legit

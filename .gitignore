@@ -224,3 +224,4 @@ __marimo__/
 
 data/*.db
 data/allowlist_tranco.txt
+data/*_results.csv
