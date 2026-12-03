@@ -4,7 +4,7 @@ import random
 from collections import defaultdict
 from pathlib import Path
 
-from analyzer.blacklist import url_key
+from analyzer.blacklist import Blacklist, url_key
 from analyzer.normalizer import InvalidURLError, normalize
 
 
@@ -48,19 +48,54 @@ def _prepare(urls, max_per_host=None):
     return out
 
 
+def _take_valid(urls, count: int, seen: set) -> list[str]:
+    """First `count` URLs that parse and are not in `seen` (normalises lazily, so a
+    million-line Tranco list is not processed in full)."""
+    out = []
+    for raw in urls:
+        if len(out) >= count:
+            break
+        try:
+            n = normalize(raw)
+        except InvalidURLError:
+            continue
+        key = url_key(n)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(raw)
+    return out
+
+
 def _halve(items):
     h = len(items) // 2
     return items[:h], items[h:]
 
 
+def _assign_groups(pool, known_urls) -> list[str]:
+    """'repeat' if the real blacklist built from known_urls would flag the URL, else 'new'.
+
+    Uses the same Blacklist class as the evaluation, so the group always agrees
+    with what the blacklist actually does.
+    """
+    bl = Blacklist(":memory:")
+    try:
+        bl.replace_source("known", known_urls)
+        return ["repeat" if bl.check(normalize(raw)) else "new" for raw, _, _ in pool]
+    finally:
+        bl.close()
+
+
 def build(new_urls, legit_urls, known_urls=None, seed=42,
-          max_per_host=5, max_phish=2000) -> dict:
+          max_per_host=5, max_phish=2000, filler_urls=None) -> dict:
     """Return {"known": [...], "dev": [...], "test": [...]}.
 
     known_urls given  -> they are the blacklist; new_urls are the test phishing.
     known_urls None   -> quick mode: half of new_urls is held out as the blacklist.
-    Phishing rows get group 'repeat' (URL or host already known) or 'new'.
-    Classes are balanced; dev and test each get half of every class.
+    Phishing rows get group 'repeat' (the blacklist would flag them) or 'new'.
+    Legit rows: legit_urls (hand-collected) are always used first -> group 'legit_manual';
+    filler_urls (e.g. Tranco domains) only fill the rest -> group 'legit_domain'.
+    Classes are balanced; dev and test each get half of every group.
     """
     rng = random.Random(seed)
     new_items = _prepare(new_urls, max_per_host)
@@ -72,26 +107,37 @@ def build(new_urls, legit_urls, known_urls=None, seed=42,
     else:
         known_items, pool = _prepare(known_urls), new_items
 
-    known_keys = {key for _, key, _ in known_items}
-    known_hosts = {host for _, _, host in known_items}
-
-    phishing = []
-    for raw, key, host in pool:
-        group = "repeat" if key in known_keys or host in known_hosts else "new"
-        phishing.append({"url": raw, "label": "phishing", "group": group})
+    known_raw = [raw for raw, _, _ in known_items]
+    groups = _assign_groups(pool, known_raw)
+    phishing = [
+        {"url": raw, "label": "phishing", "group": group}
+        for (raw, _, _), group in zip(pool, groups)
+    ]
     rng.shuffle(phishing)
 
-    legit_pool = list(dict.fromkeys(legit_urls))
-    rng.shuffle(legit_pool)
+    # Legit URLs: hand-collected first, filler only for what is still missing.
+    n_target = min(len(phishing), max_phish)
+    manual = list(dict.fromkeys(legit_urls))
+    rng.shuffle(manual)
+    seen: set[str] = set()
+    manual_sel = _take_valid(manual, n_target, seen)
 
-    n = min(len(phishing), len(legit_pool), max_phish)
+    filler_sel: list[str] = []
+    if filler_urls and len(manual_sel) < n_target:
+        filler = list(filler_urls)
+        rng.shuffle(filler)
+        filler_sel = _take_valid(filler, n_target - len(manual_sel), seen)
+
+    n = min(n_target, len(manual_sel) + len(filler_sel))     # keep the classes balanced
     phishing = phishing[:n]
-    legit = [{"url": u, "label": "legit", "group": "legit"} for u in legit_pool[:n]]
+    manual_rows = [{"url": u, "label": "legit", "group": "legit_manual"} for u in manual_sel]
+    filler_rows = [{"url": u, "label": "legit", "group": "legit_domain"} for u in filler_sel]
 
     p_dev, p_test = _halve(phishing)
-    l_dev, l_test = _halve(legit)
-    dev, test = p_dev + l_dev, p_test + l_test
+    m_dev, m_test = _halve(manual_rows)
+    f_dev, f_test = _halve(filler_rows)
+    dev, test = p_dev + m_dev + f_dev, p_test + m_test + f_test
     rng.shuffle(dev)
     rng.shuffle(test)
 
-    return {"known": [raw for raw, _, _ in known_items], "dev": dev, "test": test}
+    return {"known": known_raw, "dev": dev, "test": test}

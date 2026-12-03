@@ -229,3 +229,4 @@ data/feeds/
 data/dataset/
 data/top-1m.csv
 results/
+data/legit_urls.txt

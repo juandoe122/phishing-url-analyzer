@@ -27,17 +27,35 @@ def test_read_tranco_domains_min_rank(tmp_path):
     assert read_tranco_domains(f, min_rank=10001) == ["b.com", "c.com"]
 
 
-def test_known_feed_groups():
-    known = ["http://evil.xyz/a"]
-    new = ["http://evil.xyz/b", "http://other.xyz/c", "http://evil.xyz/a"]
-    ds = build(new, legit(3), known_urls=known)
+def test_groups_match_what_the_blacklist_would_flag():
+    known = ["http://evil.xyz/a", "http://rooty.xyz/"]
+    new = ["http://evil.xyz/a", "http://evil.xyz/b",
+           "http://rooty.xyz/anything", "http://other.xyz/c"]
+    ds = build(new, legit(10), known_urls=known)
     groups = {r["url"]: r["group"] for r in ds["dev"] + ds["test"] if r["label"] == "phishing"}
     assert groups == {
-        "http://evil.xyz/b": "repeat",
+        "http://evil.xyz/a": "repeat",            # exact URL is listed
+        "http://evil.xyz/b": "new",               # deep URL: only the listed URL is blocked
+        "http://rooty.xyz/anything": "repeat",    # root URL listed -> whole host blocked
         "http://other.xyz/c": "new",
-        "http://evil.xyz/a": "repeat",
     }
     assert ds["known"] == known
+
+
+def test_manual_legit_urls_always_included_and_filler_fills_the_rest():
+    manual = [f"https://shop{i}.example.org/cart?id={i}" for i in range(5)]
+    filler = [f"https://filler{i}.com/" for i in range(1000)]
+    ds = build(phish(40), manual, known_urls=["http://k.xyz/"], filler_urls=filler)
+    rows = ds["dev"] + ds["test"]
+    assert {r["url"] for r in rows if r["group"] == "legit_manual"} == set(manual)
+    assert sum(r["group"] == "legit_domain" for r in rows) == 35
+    assert count(rows, "legit") == count(rows, "phishing") == 40
+
+
+def test_phishing_trimmed_when_legit_is_scarce():
+    ds = build(phish(10), legit(3), known_urls=["http://k.xyz/"])
+    rows = ds["dev"] + ds["test"]
+    assert count(rows, "phishing") == count(rows, "legit") == 3
 
 
 def test_holdout_split_when_no_known_feed():

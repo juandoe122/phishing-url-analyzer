@@ -135,3 +135,15 @@ def rule_stats(scored, rule_names) -> dict[str, dict[str, int]]:
             if name in stats:
                 stats[name]["phishing" if s.label == POSITIVE else "legit"] += 1
     return stats
+
+def fpr_by_group(scored, threshold: int) -> dict[str, tuple[int, int]]:
+    """For legit URLs only: {group: (flagged, total)}."""
+    out: dict[str, list[int]] = {}
+    for s in scored:
+        if s.label == POSITIVE:
+            continue
+        counts = out.setdefault(s.group, [0, 0])
+        counts[1] += 1
+        if s.score >= threshold:
+            counts[0] += 1
+    return {g: (c[0], c[1]) for g, c in out.items()}

@@ -4,9 +4,9 @@
      python build_dataset.py --download data/feeds/openphish_day0.txt
 2. Build (temporal, recommended):
      python build_dataset.py --known data/feeds/openphish_day0.txt \\
-         --new data/feeds/openphish_day2.txt --tranco data/top-1m.csv
-   Quick version (one feed, random split):
-     python build_dataset.py --new data/feeds/openphish_day0.txt --tranco data/top-1m.csv
+         --new data/feeds/openphish_day2.txt --tranco data/top-1m.csv \\
+         --legit-urls data/legit_urls.txt
+   Quick version (one feed, random split): leave out --known.
 """
 import argparse
 import csv
@@ -38,8 +38,8 @@ def main(argv=None) -> int:
     parser.add_argument("--download", metavar="PATH", help="download the OpenPhish feed to PATH and exit")
     parser.add_argument("--new", help="feed with the phishing URLs used for testing")
     parser.add_argument("--known", help="older feed given to the blacklist (omit for quick mode)")
-    parser.add_argument("--tranco", help="Tranco CSV (rank,domain): legit domains, rank >= 10001")
-    parser.add_argument("--legit-urls", help="extra legit URLs, one per line (pooled with Tranco)")
+    parser.add_argument("--legit-urls", help="hand-collected legit URLs, one per line (always included first)")
+    parser.add_argument("--tranco", help="Tranco CSV (rank,domain); fills the legit class up to the phishing count")
     parser.add_argument("--out", default="data/dataset")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--max-per-host", type=int, default=5,
@@ -58,18 +58,16 @@ def main(argv=None) -> int:
     if not args.new:
         parser.error("--new is required (or use --download)")
     if not args.tranco and not args.legit_urls:
-        parser.error("give --tranco and/or --legit-urls")
+        parser.error("give --legit-urls and/or --tranco")
 
-    legit = []
-    if args.tranco:
-        legit += [f"https://{d}/" for d in read_tranco_domains(args.tranco)]
-    if args.legit_urls:
-        legit += read_url_lines(args.legit_urls)
+    manual = read_url_lines(args.legit_urls) if args.legit_urls else []
+    filler = [f"https://{d}/" for d in read_tranco_domains(args.tranco)] if args.tranco else []
 
     ds = build(
-        read_url_lines(args.new), legit,
+        read_url_lines(args.new), manual,
         known_urls=read_url_lines(args.known) if args.known else None,
         seed=args.seed, max_per_host=args.max_per_host, max_phish=args.max_phish,
+        filler_urls=filler,
     )
 
     out = Path(args.out)

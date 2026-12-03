@@ -11,7 +11,8 @@ from pathlib import Path
 from analyzer.blacklist import Blacklist
 from analyzer.dataset import read_url_lines
 from analyzer.evaluation import (
-    POSITIVE, confusion_at, load_dataset, recall_by_group, rule_stats, score_items, sweep,
+    POSITIVE, confusion_at, fpr_by_group, load_dataset, recall_by_group,
+    rule_stats, score_items, sweep,
 )
 from analyzer.heuristics import ALL_RULES
 
@@ -95,7 +96,12 @@ def main(argv=None) -> int:
         text = ", ".join(f"{g} {hit}/{tot} ({_pct(hit, tot).strip()})"
                          for g, (hit, tot) in sorted(groups.items()))
         print(f"  {mode:<12}{text}")
-
+    print("\nFalse-positive rate by legit group:")
+    for mode in MODES:
+        groups = fpr_by_group(results[mode], t)
+        text = ", ".join(f"{g} {hit}/{tot} ({_pct(hit, tot).strip()})"
+                         for g, (hit, tot) in sorted(groups.items()))
+        print(f"  {mode:<12}{text}")
     for mode in ("heuristics", "combined"):
         print(f"\nThreshold sweep - {mode}")
         print(HEADER)

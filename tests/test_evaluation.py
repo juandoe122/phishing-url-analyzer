@@ -3,7 +3,7 @@ import pytest
 from analyzer.blacklist import Blacklist
 from analyzer.evaluation import (
     Confusion, Scored, confusion_at, load_dataset, recall_by_group,
-    rule_stats, score_items, sweep,
+    rule_stats, score_items, sweep,fpr_by_group
 )
 
 
@@ -85,3 +85,8 @@ def test_load_dataset_default_group_and_bad_label(tmp_path):
     bad.write_text("url,label\nhttp://a.com/,malware\n", encoding="utf-8")
     with pytest.raises(ValueError):
         load_dataset(bad)
+
+def test_fpr_by_group():
+    scored = [S("legit", 40, "legit_manual"), S("legit", 0, "legit_manual"),
+              S("legit", 0, "legit_domain"), S("phishing", 90)]
+    assert fpr_by_group(scored, 30) == {"legit_manual": (1, 2), "legit_domain": (0, 1)}

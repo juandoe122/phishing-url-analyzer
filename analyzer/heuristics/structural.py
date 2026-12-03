@@ -4,11 +4,42 @@ from analyzer.normalizer import NormalizedURL
 
 from .base import RuleResult
 
-BRANDS = (
-    "paypal", "google", "apple", "microsoft", "amazon", "facebook", "instagram",
-    "netflix", "whatsapp", "linkedin", "twitter", "dropbox", "ebay", "github",
-    "steam", "dhl", "fedex", "bca", "mandiri", "shopee", "tokopedia",
-)
+# brand -> its official registered domains. The brand name appearing on any OTHER
+# registered domain (roblox.com.et, paypal.xyz, ...) is treated as impersonation.
+# Regional domains of a brand (e.g. google.fr) must be added here to avoid false positives.
+BRANDS: dict[str, tuple[str, ...]] = {
+    "paypal": ("paypal.com", "paypal.me"),
+    "google": ("google.com", "google.co.id", "google.co.uk", "withgoogle.com"),
+    "apple": ("apple.com", "icloud.com"),
+    "microsoft": ("microsoft.com", "live.com", "office.com", "microsoftonline.com"),
+    "amazon": ("amazon.com", "amazon.co.uk", "amazon.de", "amazon.co.jp",
+               "amazon.in", "amazon.com.au"),
+    "facebook": ("facebook.com", "fb.com"),
+    "instagram": ("instagram.com",),
+    "netflix": ("netflix.com",),
+    "whatsapp": ("whatsapp.com", "whatsapp.net"),
+    "linkedin": ("linkedin.com",),
+    "twitter": ("twitter.com",),
+    "dropbox": ("dropbox.com",),
+    "ebay": ("ebay.com", "ebay.co.uk"),
+    "github": ("github.com", "github.io"),
+    "steam": ("steampowered.com", "steamcommunity.com"),
+    "dhl": ("dhl.com", "dhl.de"),
+    "fedex": ("fedex.com",),
+    "bca": ("bca.co.id",),
+    "mandiri": ("mandiri.co.id", "bankmandiri.co.id"),
+    "shopee": ("shopee.co.id", "shopee.com", "shopee.sg", "shopee.ph",
+               "shopee.vn", "shopee.com.my", "shopee.co.th", "shopee.tw"),
+    "tokopedia": ("tokopedia.com",),
+    "roblox": ("roblox.com",),
+    "discord": ("discord.com", "discord.gg", "discordapp.com"),
+    "binance": ("binance.com",),
+    "coinbase": ("coinbase.com",),
+    "metamask": ("metamask.io",),
+    "spotify": ("spotify.com",),
+    "telegram": ("telegram.org", "t.me"),
+    "tiktok": ("tiktok.com",),
+}
 
 _EMBEDDED_URL = re.compile(r"https?://", re.IGNORECASE)
 
@@ -32,11 +63,14 @@ def _tokens(text: str) -> set[str]:
 
 
 def brand_impersonation(n: NormalizedURL) -> RuleResult:
-    """A brand name appears in the subdomain/domain, but the real domain isn't theirs."""
+    """A brand name appears in the subdomain/domain, but the registered domain isn't the brand's."""
     found: list[str] = []
     if not n.is_ip:
         tokens = _tokens(n.subdomain) | _tokens(n.domain)
-        found = [b for b in BRANDS if b in tokens and n.domain.lower() != b]
+        found = [
+            brand for brand, official in BRANDS.items()
+            if brand in tokens and n.registered_domain not in official
+        ]
     triggered = bool(found)
     return RuleResult(
         name="brand_impersonation",
@@ -44,7 +78,7 @@ def brand_impersonation(n: NormalizedURL) -> RuleResult:
         weight=25,
         explanation=(
             f"Contains the brand name '{found[0]}' but the actual domain is "
-            f"'{n.registered_domain}', which does not belong to that brand."
+            f"'{n.registered_domain}', which is not one of that brand's official domains."
             if triggered else "No brand impersonation detected."
         ),
     )

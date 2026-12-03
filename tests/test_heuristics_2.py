@@ -8,6 +8,7 @@ from analyzer.heuristics.structural import (
     brand_impersonation, embedded_url, non_standard_port,
 )
 from analyzer.normalizer import normalize
+import pytest
 
 
 def test_at_least_12_rules():
@@ -83,3 +84,27 @@ def test_full_phishing_example():
     # brand 25 + keywords 15 + tld 10 + no_https 10
     assert report["score"] == 60
     assert report["verdict"] == "Suspicious"
+
+def test_brand_on_wrong_registered_domain_triggered():
+    for url in (
+        "https://www.roblox.com.et/users/1/profile",
+        "http://roblox.ly/x",
+        "https://wvvw--roblox.com/users/1/profile",
+        "http://paypal.xyz/login",
+    ):
+        assert brand_impersonation(normalize(url)).triggered, url
+
+
+def test_official_brand_domains_not_triggered():
+    for url in (
+        "https://www.roblox.com/users/1/profile",
+        "https://create.roblox.com/",
+        "https://user.github.io/",
+        "https://mail.google.com/",
+    ):
+        assert not brand_impersonation(normalize(url)).triggered, url
+
+
+@pytest.mark.xfail(strict=True, reason="misspelled brands (typosquatting) are not detected")
+def test_misspelled_brand_not_detected_yet():
+    assert brand_impersonation(normalize("https://robiox.com.gr/users/1/profile")).triggered
