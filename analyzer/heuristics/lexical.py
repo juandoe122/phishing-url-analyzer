@@ -15,7 +15,7 @@ def long_url(n: NormalizedURL) -> RuleResult:
     return RuleResult(
         name="long_url",
         triggered=triggered,
-        weight=10,
+        weight=5,
         explanation=(
             f"The URL is very long ({length} characters); phishing links often "
             "use long URLs to hide the real domain."

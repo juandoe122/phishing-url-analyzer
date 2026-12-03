@@ -2,7 +2,7 @@
 from analyzer.heuristics.base import RuleResult
 
 MAX_SCORE = 100
-SAFE_MAX = 29          # 0-29   -> Safe
+SAFE_MAX = 19          # 0-29   -> Safe
 SUSPICIOUS_MAX = 69    # 30-69  -> Suspicious, 70+ -> High Risk
 
 

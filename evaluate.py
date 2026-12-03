@@ -15,6 +15,7 @@ from analyzer.evaluation import (
     rule_stats, score_items, sweep,
 )
 from analyzer.heuristics import ALL_RULES
+from analyzer.scoring import SAFE_MAX
 
 MODES = ("blacklist", "heuristics", "combined")
 THRESHOLDS = tuple(range(10, 101, 10))
@@ -51,8 +52,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate the three detection modes")
     parser.add_argument("--data", required=True, help="dataset CSV (url,label[,group])")
     parser.add_argument("--known", required=True, help="URLs given to the blacklist, one per line")
-    parser.add_argument("--threshold", type=int, default=30,
-                        help="score >= threshold counts as 'phishing' (default 30)")
+    parser.add_argument("--threshold", type=int, default=SAFE_MAX + 1,
+                        help="score >= threshold counts as 'phishing' (default: lowest Suspicious score)")
     parser.add_argument("--show-errors", type=int, default=5,
                         help="how many misclassified URLs to list (default 5)")
     parser.add_argument("--output", help="write per-URL scores to this CSV")

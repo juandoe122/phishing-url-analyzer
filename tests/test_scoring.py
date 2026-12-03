@@ -20,8 +20,8 @@ def test_score_capped_at_100():
 
 def test_verdict_boundaries():
     assert get_verdict(0) == "Safe"
-    assert get_verdict(29) == "Safe"
-    assert get_verdict(30) == "Suspicious"
+    assert get_verdict(19) == "Safe"
+    assert get_verdict(20) == "Suspicious"
     assert get_verdict(69) == "Suspicious"
     assert get_verdict(70) == "High Risk"
     assert get_verdict(100) == "High Risk"
