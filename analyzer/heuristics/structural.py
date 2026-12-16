@@ -62,16 +62,40 @@ def _tokens(text: str) -> set[str]:
     return {t for t in re.split(r"[.\-_]", text.lower()) if t}
 
 
+
 def brand_impersonation(n: NormalizedURL) -> RuleResult:
-    """A brand name appears in the subdomain/domain, but the registered domain isn't the brand's."""
+    """Detect brand names embedded in unrelated domains."""
+
     found: list[str] = []
+
     if not n.is_ip:
         tokens = _tokens(n.subdomain) | _tokens(n.domain)
-        found = [
-            brand for brand, official in BRANDS.items()
-            if brand in tokens and n.registered_domain not in official
-        ]
+
+        for brand, official in BRANDS.items():
+
+            # Official domains should never trigger impersonation.
+            if n.registered_domain in official:
+                continue
+
+            # Exact match: paypal-secure-login.com
+            exact_match = brand in tokens
+
+            # Embedded match: paypalsecurelogin.com
+            # Only use prefix/suffix matching for brands
+            # with at least 4 characters to reduce false positives.
+            embedded_match = (
+                len(brand) >= 4
+                and any(
+                    token.startswith(brand) or token.endswith(brand)
+                    for token in tokens
+                )
+            )
+
+            if exact_match or embedded_match:
+                found.append(brand)
+
     triggered = bool(found)
+
     return RuleResult(
         name="brand_impersonation",
         triggered=triggered,
@@ -82,6 +106,7 @@ def brand_impersonation(n: NormalizedURL) -> RuleResult:
             if triggered else "No brand impersonation detected."
         ),
     )
+
 
 
 def non_standard_port(n: NormalizedURL) -> RuleResult:
